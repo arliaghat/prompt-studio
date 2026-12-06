@@ -1,0 +1,42 @@
+name: Deploy Prompt Studio
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Build static application
+        run: |
+          python3 setup.py fa en de
+          mkdir -p site
+          tar -xzf prompt-studio-source.tar.gz -C site
+          cp -r libs models site/
+          test -s site/index.html
+          test -s site/models/fa.tar.gz
+          test -s site/models/en.tar.gz
+          test -s site/models/de.tar.gz
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
